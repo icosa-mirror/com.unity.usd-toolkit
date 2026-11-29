@@ -34,3 +34,6 @@ DevSamples~/
 # The Composed Gripper Physics sample ships its three gripper versions (~1 MB, tracked with Git LFS).
 !Samples~/Composed Gripper Physics/USD~/**/*.usd
 !Samples~/Composed Gripper Physics/USD~/**/*.usda
+
+# Icosa native SDK inputs, build outputs and reports.
+/_native/

@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "repository": "icosa-mirror/OpenUSD",
+  "run_id": 46283397834,
+  "source": "0133a7953516ca00e457bc4b9dc4d2d43bf19c19",
+  "toolkit_base": "f2be8006c749eed001d9b681e1000a50768c1b6b",
+  "targets": {
+    "macos-arm64": {
+      "os": "macos",
+      "architecture": "arm64",
+      "runner": "macos-15",
+      "deployment_target": "12.0",
+      "artifact_id": 15319470695,
+      "artifact_sha256": "6cf80c341c40b421bd90c74b667d97962b806959b441dc9c39a4f1ef4f137356"
+    },
+    "linux-x64": {
+      "os": "linux",
+      "architecture": "x86_64",
+      "runner": "ubuntu-22.04",
+      "artifact_id": 15319356263,
+      "artifact_sha256": "9e89cd4af2b397dbef9c60ecea45d33bcac047d4b522eb6a0a7a47a98c9ddc6c"
+    },
+    "android-x64": {
+      "os": "android",
+      "architecture": "x86_64",
+      "runner": "ubuntu-22.04",
+      "api": 28,
+      "ndk": "27.2.12479018",
+      "artifact_id": 15319290803,
+      "artifact_sha256": "693fd66b5cc843788045f1f4a6ab4eef2ce160148a196fe53058b50bfd5469eb"
+    },
+    "macos-x64": {
+      "os": "macos",
+      "architecture": "x86_64",
+      "runner": "macos-15-intel",
+      "deployment_target": "12.0",
+      "artifact_id": 15319281798,
+      "artifact_sha256": "dbfbf8adc40c887b1773693175ff13099c0b6628152b295bb15d588a4150ca22"
+    },
+    "ios-arm64": {
+      "os": "ios",
+      "architecture": "arm64",
+      "runner": "macos-15",
+      "deployment_target": "13.0",
+      "sdk": "iphoneos",
+      "artifact_id": 15319235925,
+      "artifact_sha256": "5a945541774e8180e6dbe447a5847ebf8a565e17ee0be13d890010901de92d9c"
+    },
+    "android-arm64": {
+      "os": "android",
+      "architecture": "arm64-v8a",
+      "runner": "ubuntu-22.04",
+      "api": 28,
+      "ndk": "27.2.12479018",
+      "artifact_id": 15319016837,
+      "artifact_sha256": "8fa9e54d038aac623e2df29dc3ccd24943df345034f3078c6bad8314c72f0209"
+    },
+    "windows-x64": {
+      "os": "windows",
+      "architecture": "x86_64",
+      "runner": "windows-2022",
+      "artifact_id": 15318759634,
+      "artifact_sha256": "c6c111e85e44aae3a2d84d2eeed8e25f2fb14c82fd78b1d9351b321ce55c4c46"
+    },
+    "ios-simulator-arm64": {
+      "os": "ios",
+      "architecture": "arm64",
+      "runner": "macos-15",
+      "deployment_target": "13.0",
+      "sdk": "iphonesimulator",
+      "artifact_id": 15318564854,
+      "artifact_sha256": "bbcfe33a161915f14566988b4e05e687d586030234146441a76a2a4c9719e681"
+    }
+  }
+}

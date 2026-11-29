@@ -1,0 +1,36 @@
+# Icosa native SDK integration
+
+This profile builds the Toolkit native wrapper against the cross-platform SDK from icosa-mirror/OpenUSD. It is the native build phase: it does not yet replace the package's checked-in desktop plugins or enable mobile managed assemblies.
+
+## Pinned inputs
+
+1. Toolkit starting point: f2be8006c749eed001d9b681e1000a50768c1b6b.
+2. OpenUSD SDK: source 0133a7953516ca00e457bc4b9dc4d2d43bf19c19, successful SDK workflow run 46283397834.
+3. sdk-lock.json pins each target's GitHub artifact ID and ZIP SHA-256. The fetcher additionally checks the tar checksum, successful SDK validation record, clean source identity, target configuration, exact file inventory and hashes.
+4. CMake rechecks SDK provenance before compilation. The OpenUSD source's recorded Git object IDs must match the SDK, and the Toolkit's existing 29-file inflater hash gate remains enabled. This profile does not use USD_TOOLKIT_SKIP_SOURCE_PROVENANCE.
+5. These inputs are GitHub Actions artifacts and can expire. Before expiry, migrate them to an explicitly published, checksum-pinned SDK release or update the lock to a newly verified SDK run. Do not silently fall back to another run or an unverified local build.
+
+## Native build
+
+1. Run the Icosa native SDK builds workflow on dev. It covers Windows x64, Linux x64, both macOS architectures, iOS device/simulator ARM64 and Android ARM64/x64.
+2. For a local build, fetch with python Native~/icosa/sdk.py fetch --target TARGET --cache CACHE, then run python Native~/icosa/build.py --target TARGET --cache CACHE --source-root OPENUSD_SOURCE. Use the same pinned toolchain/deployment settings as sdk-lock.json.
+3. The OpenUSD source can be the recorded source commit or another clean checkout with identical recorded core/build input Git objects. It supplies the inflater source; SDK headers/libraries come from the verified archive.
+4. Output is _native/TARGET/artifact, with full logs under _native/TARGET/logs. No local output or SDK archive is committed.
+5. The default unity dependency profile retains its original pinned-source provenance gate. Select RUSD_OPENUSD_PROFILE=icosa for this SDK path; the build entry point supplies the SDK target, root and artifact ZIP.
+
+## Native changes
+
+1. Statically embed OpenUSD/TBB in desktop and Android shared wrappers, retaining registration objects and hiding the embedded SDK symbols.
+2. Build a static Toolkit wrapper for iOS. Its artifact includes the matching USD/TBB static dependencies separately; the final application must link/retain all required inputs.
+3. Disable only the optional patched Draco writer for the SDK profile. The normal unity profile defaults to its existing Draco-enabled build.
+4. Skip the legacy shared-TBB header and global runtime-ABI check for the embedded profile. Keep that check for the stock shared-library profile.
+5. Preserve the RUsd native API version and existing C signatures. The SDK uses ICOSA_USD_PLUGINPATH; native consumer processes set it before the library initializes.
+
+## Checks and limits
+
+1. Every target compiles the wrapper and a consumer, then inspects the native binary for the declared API functions. Android checks architecture, embedded USD/TBB dependencies and 16 KB LOAD alignment. iOS links with dead stripping and checks device/simulator metadata.
+2. Desktop consumers execute from the staged artifact, with relative library search paths. They export/reopen USDA and USDC meshes/materials, package/read USDZ, resolve the exact PNG asset bytes and decode a known PNG pixel through the native image codec.
+3. Mobile execution is not claimed. There is no Unity player, APK, Xcode app or device test in this phase.
+4. The stock Runtime/Plugins payload and C# platform gates still describe the upstream desktop package. Later work must integrate these native artifacts into the Unity package, add iOS internal imports/static retention, Android resource extraction, matching runtime manifests, and mobile texture selection.
+5. The uncompressed native image path is checked. This does not validate mobile GPU compression, Unity shaders, packed material channels, rendering fidelity, animation or physics behaviour.
+6. SDK provenance checks do not claim a fresh upstream security scan. Existing release/scanning gates still apply; these native artifacts are development candidates, not a published release.

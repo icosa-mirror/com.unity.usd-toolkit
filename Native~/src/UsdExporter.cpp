@@ -39,7 +39,7 @@
 #include <pxr/base/gf/vec4f.h>
 #include <pxr/base/gf/matrix4d.h>
 #include <pxr/base/tf/diagnosticMgr.h>
-#if defined(__linux__)
+#if defined(__linux__) && !defined(RUSD_EMBEDDED_OPENUSD)
 #include <tbb/tbb_stddef.h> // TBB_INTERFACE_VERSION only; nothing of TBB is linked from here
 #endif
 #include <pxr/base/tf/fileUtils.h>
@@ -152,6 +152,7 @@
 #include <pxr/usd/usd/specializes.h>
 #include <pxr/base/arch/export.h>
 
+#if RUSD_ENABLE_DRACO_EXPORT
 PXR_NAMESPACE_OPEN_SCOPE
 // usdDraco's writer (pxr/usd/plugin/usdDraco/writer.h, which OpenUSD does not install), exported
 // from the OpenUSD library by Native~/patches/openusd-26.05-windows-draco.patch.
@@ -165,6 +166,7 @@ ARCH_IMPORT bool UsdDraco_WriteDraco(const UsdGeomMesh& mesh,
                                      int preservePositionOrder,
                                      int preserveHoles);
 PXR_NAMESPACE_CLOSE_SCOPE
+#endif
 
 PXR_NAMESPACE_USING_DIRECTIVE
 
@@ -8158,7 +8160,7 @@ void EnsureMaterialXStdlibPath()
 // libusd_ms's calls are bound in: the global scope, then this library's own dependencies.
 bool TbbRuntimeIsUsable()
 {
-#if defined(__linux__)
+#if defined(__linux__) && !defined(RUSD_EMBEDDED_OPENUSD)
     static const std::string problem = []() -> std::string {
         using VersionFunction = int (*)();
         void* symbol = dlsym(RTLD_DEFAULT, "TBB_runtime_interface_version");
@@ -8603,6 +8605,10 @@ UsdGeomPrimvar PrimaryUvPrimvar(const UsdGeomMesh& mesh)
 // records the edges it added, which its reader undoes).
 bool WriteDracoFile(RUsdContext* context, const std::string& output)
 {
+#if !RUSD_ENABLE_DRACO_EXPORT
+    SetError(context, "Draco export is not enabled in this OpenUSD SDK.");
+    return false;
+#else
     const UsdTimeCode time = UsdTimeCode::EarliestTime();
     UsdGeomXformCache xformCache(time);
     VtVec3fArray points;
@@ -8772,6 +8778,7 @@ bool WriteDracoFile(RUsdContext* context, const std::string& output)
     }
 
     return true;
+#endif
 }
 } // namespace
 

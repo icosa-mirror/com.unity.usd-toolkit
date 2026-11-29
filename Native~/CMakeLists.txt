@@ -1,6 +1,18 @@
 cmake_minimum_required(VERSION 3.23)
 
 project(UnityUSDToolkitNative LANGUAGES C CXX)
+set(RUSD_OPENUSD_PROFILE "unity" CACHE STRING "OpenUSD dependency profile: unity or icosa")
+set_property(CACHE RUSD_OPENUSD_PROFILE PROPERTY STRINGS unity icosa)
+if(NOT RUSD_OPENUSD_PROFILE STREQUAL "unity" AND NOT RUSD_OPENUSD_PROFILE STREQUAL "icosa")
+    message(FATAL_ERROR "Unknown RUSD_OPENUSD_PROFILE")
+endif()
+if(RUSD_OPENUSD_PROFILE STREQUAL "icosa")
+    set(_RUSD_DRACO_DEFAULT OFF)
+else()
+    set(_RUSD_DRACO_DEFAULT ON)
+endif()
+option(RUSD_ENABLE_DRACO_EXPORT "Link the patched optional USD Draco writer" ${_RUSD_DRACO_DEFAULT})
+
 
 # A single-config generator (Unix Makefiles, Ninja) with an empty CMAKE_BUILD_TYPE compiles with no
 # optimisation flags, and `cmake --build --config Release` does not change that: --config selects a
@@ -25,6 +37,9 @@ if(NOT DEFINED OPENUSD_ROOT)
     message(FATAL_ERROR "Set OPENUSD_ROOT to the Pixar OpenUSD install directory.")
 endif()
 
+if(RUSD_OPENUSD_PROFILE STREQUAL "icosa")
+    include(icosa/profile.cmake)
+else()
 # --- Source provenance gate (trust chain) ---------------------------------
 # The payload is this wrapper plus the OpenUSD install it links against, copied verbatim. What
 # ties that install to a published OpenUSD revision is the stamp Native~/build_openusd.py writes
@@ -86,6 +101,8 @@ else()
     endif()
 endif()
 
+endif() # dependency provenance profile
+
 list(APPEND CMAKE_PREFIX_PATH
     "${OPENUSD_ROOT}"
     "${OPENUSD_ROOT}/lib/cmake"
@@ -93,6 +110,16 @@ list(APPEND CMAKE_PREFIX_PATH
     "${OPENUSD_ROOT}/cmake"
 )
 find_package(pxr CONFIG REQUIRED)
+
+if(RUSD_OPENUSD_PROFILE STREQUAL "icosa")
+    foreach(_sdk_target IN ITEMS usd_m TBB::tbb)
+        get_target_property(_sdk_library "${_sdk_target}" IMPORTED_LOCATION_RELEASE)
+        cmake_path(IS_PREFIX RUSD_ICOSA_SDK_ROOT "${_sdk_library}" NORMALIZE _inside_sdk)
+        if(NOT _inside_sdk)
+            message(FATAL_ERROR "Dependency escaped the pinned SDK: ${_sdk_target}")
+        endif()
+    endforeach()
+endif()
 
 # --- The inflater the image codecs compile in ----------------------------------------------
 # src/UsdDeflate.c amalgamates the decompressor of the libdeflate that OpenUSD vendors for its
@@ -161,7 +188,11 @@ foreach(_RUSD_DEFLATE_ENTRY IN LISTS _RUSD_DEFLATE_FILES)
 endforeach()
 message(STATUS "Inflater: libdeflate from ${_RUSD_DEFLATE_DIR} (29 files verified)")
 
-add_library(UnityUSDToolkitNative SHARED
+set(_RUSD_LIBRARY_KIND SHARED)
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    set(_RUSD_LIBRARY_KIND STATIC)
+endif()
+add_library(UnityUSDToolkitNative ${_RUSD_LIBRARY_KIND}
     include/unity_usd_toolkit_native.h
     src/PolygonTriangulation.h
     src/UsdExporter.cpp
@@ -197,6 +228,7 @@ target_include_directories(UnityUSDToolkitNative
 target_compile_definitions(UnityUSDToolkitNative
     PRIVATE
         UNITY_USD_TOOLKIT_NATIVE_EXPORTS
+        RUSD_ENABLE_DRACO_EXPORT=$<BOOL:${RUSD_ENABLE_DRACO_EXPORT}>
 )
 
 # Keep build-machine paths out of the shipped binary. `__FILE__` (OpenUSD's TF_AXIOM / TF_VERIFY
@@ -247,7 +279,12 @@ foreach(_target_name IN ITEMS
     usd_m
 )
     if(TARGET "${_target_name}")
-        target_link_libraries(UnityUSDToolkitNative PRIVATE "${_target_name}")
+        get_target_property(_RUSD_LINK_KIND "${_target_name}" TYPE)
+        if(_RUSD_LINK_KIND STREQUAL "STATIC_LIBRARY")
+            target_link_libraries(UnityUSDToolkitNative PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,${_target_name}>")
+        else()
+            target_link_libraries(UnityUSDToolkitNative PRIVATE "${_target_name}")
+        endif()
         set(_RUSD_LINKED_OPENUSD_TARGET TRUE)
         message(STATUS "Linking UnityUSDToolkitNative with OpenUSD target: ${_target_name}")
         break()
@@ -337,6 +374,10 @@ endif()
 
 if(TARGET UsdToolkitSourceProvenance)
     add_dependencies(UnityUSDToolkitNative UsdToolkitSourceProvenance)
+endif()
+
+if(RUSD_OPENUSD_PROFILE STREQUAL "icosa")
+    include(icosa/targets.cmake)
 endif()
 
 install(TARGETS UnityUSDToolkitNative
