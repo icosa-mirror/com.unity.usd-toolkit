@@ -1,0 +1,98 @@
+name: Icosa native SDK builds
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'Native~/**'
+      - '!Native~/**/*.md'
+      - '.github/workflows/icosa-native.yml'
+      - '.gitignore'
+  pull_request:
+    branches: [dev]
+    paths:
+      - 'Native~/**'
+      - '!Native~/**/*.md'
+      - '.github/workflows/icosa-native.yml'
+      - '.gitignore'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: icosa-native-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+jobs:
+  native:
+    name: Native ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: windows-x64, runner: windows-2022 }
+          - { target: linux-x64, runner: ubuntu-22.04 }
+          - { target: macos-arm64, runner: macos-15 }
+          - { target: macos-x64, runner: macos-15-intel }
+          - { target: ios-arm64, runner: macos-15 }
+          - { target: ios-simulator-arm64, runner: macos-15 }
+          - { target: android-arm64, runner: ubuntu-22.04 }
+          - { target: android-x64, runner: ubuntu-22.04 }
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Install native build tools
+        run: python -m pip install cmake==3.31.6 ninja==1.11.1.4
+      - name: Select Xcode
+        if: runner.os == 'macOS'
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app
+      - name: Select the SDK's Android NDK
+        if: startsWith(matrix.target, 'android-')
+        shell: bash
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;27.2.12479018'
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - name: Obtain the matching OpenUSD inflater source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: icosa-mirror/OpenUSD
+          ref: 0133a7953516ca00e457bc4b9dc4d2d43bf19c19
+          path: _native/openusd-source
+          persist-credentials: false
+          sparse-checkout: pxr/imaging/plugin/hioOpenEXR/OpenEXR/deflate
+      - name: Cache the pinned SDK artifact
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: _native/sdk-inputs/${{ matrix.target }}/artifact.zip
+          key: icosa-sdk-${{ matrix.target }}-${{ hashFiles('Native~/icosa/sdk-lock.json') }}
+      - name: Fetch and verify the pinned SDK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python Native~/icosa/sdk.py fetch --target ${{ matrix.target }} --cache _native/sdk-inputs/${{ matrix.target }}
+      - name: Build, inspect and exercise the native wrapper
+        run: >-
+          python Native~/icosa/build.py
+          --target ${{ matrix.target }}
+          --cache _native/sdk-inputs/${{ matrix.target }}
+          --source-root _native/openusd-source
+      - name: Upload native candidate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: toolkit-native-${{ matrix.target }}
+          path: _native/${{ matrix.target }}/artifact
+          if-no-files-found: error
+      - name: Upload native logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: toolkit-logs-${{ matrix.target }}
+          path: |
+            _native/${{ matrix.target }}/logs
+            _native/sdk-inputs/${{ matrix.target }}/download.log
+          if-no-files-found: warn
