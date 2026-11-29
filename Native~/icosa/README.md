@@ -1,6 +1,6 @@
 # Icosa native SDK integration
 
-This profile builds the Toolkit native wrapper against the cross-platform SDK from icosa-mirror/OpenUSD. It is the native build phase: it does not yet replace the package's checked-in desktop plugins or enable mobile managed assemblies.
+This profile builds the Toolkit native wrapper against the cross-platform SDK from icosa-mirror/OpenUSD. The CI package job assembles the portable Unity 6.6 runtime package from these inputs. See [installation and runtime usage](PACKAGE.md). The assembled package excludes the checked-in upstream desktop plugin payload.
 
 ## Pinned inputs
 
@@ -31,7 +31,7 @@ This profile builds the Toolkit native wrapper against the cross-platform SDK fr
 1. Every target compiles the wrapper and a consumer, then inspects the native binary for the declared API functions. Android checks architecture, embedded USD/TBB dependencies and 16 KB LOAD alignment. iOS links with dead stripping and checks device/simulator metadata.
 2. Desktop consumers execute from the staged artifact, with relative library search paths. They export/reopen USDA and USDC meshes/materials, package/read USDZ, resolve the exact PNG asset bytes and decode a known PNG pixel through the native image codec.
 3. Mobile execution is not claimed. There is no Unity player, APK, Xcode app or device test in this phase.
-4. The stock Runtime/Plugins payload and C# platform gates still describe the upstream desktop package. Later work must integrate these native artifacts into the Unity package, add iOS internal imports/static retention, Android resource extraction, matching runtime manifests, and mobile texture selection.
+4. The assembled UPM archive includes portable managed bindings, iOS static-link processing, Android resource extraction and a matching payload manifest. Install the built archive rather than the source Git URL. Player builds, stripping and device execution remain separate integration checks.
 5. The uncompressed native image path is checked. This does not validate mobile GPU compression, Unity shaders, packed material channels, rendering fidelity, animation or physics behaviour.
 6. SDK provenance checks do not claim a fresh upstream security scan. Existing release/scanning gates still apply; these native artifacts are development candidates, not a published release.
 ## Verified native baseline
@@ -40,4 +40,4 @@ This profile builds the Toolkit native wrapper against the cross-platform SDK fr
 2. Windows x64, Linux x64, macOS ARM64 and macOS Intel executed the staged native consumer successfully: USDA/USDC mesh/material/texture-asset round trips, USDZ texture bytes and native PNG decoding.
 3. Android ARM64/x64 passed wrapper/consumer compilation and linking, C API inspection, embedded-dependency checks and 16 KB ELF alignment checks. iOS device/simulator ARM64 passed static wrapper/consumer linking with release dead stripping and platform metadata inspection. Mobile execution remains unverified.
 4. All targets checked the 121 declared C API functions. Eight toolkit-native-TARGET artifacts and eight toolkit-logs-TARGET artifacts were uploaded. The native manifests bind each candidate to its Toolkit source, SDK source and pinned input artifact digest.
-5. This completes the native build/CI phase. Managed mobile platform gates, replacement Unity plugin payloads, runtime resource loading, iOS internal imports and Unity/device tests remain downstream integration work. This run does not establish a working mobile Unity package.
+5. These results cover the native build/CI phase. The portable UPM package is assembled by the additional package job described in [PACKAGE.md](PACKAGE.md); native checks alone do not establish mobile Unity player or device support.
