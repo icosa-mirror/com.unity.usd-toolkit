@@ -178,7 +178,7 @@ def assemble(args):
     mac.parent.mkdir(parents=True, exist_ok=True)
     inputs = [native[target][1] / native[target][0]["library"] for target in ("macos-arm64", "macos-x64")]
     subprocess.run(["xcrun", "lipo", "-create", *map(str, inputs), "-output", str(mac)], check=True)
-    subprocess.run(["xcrun", "lipo", "-verify_arch", "arm64", "x86_64", str(mac)], check=True)
+    subprocess.run(["xcrun", "lipo", str(mac), "-verify_arch", "arm64", "x86_64"], check=True)
     for arch, original in zip(("arm64", "x86_64"), inputs):
         thin = output / f"verify-macos-{arch}.dylib"
         subprocess.run(["xcrun", "lipo", str(mac), "-thin", arch, "-output", str(thin)], check=True)
