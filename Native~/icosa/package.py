@@ -144,11 +144,12 @@ def assemble(args):
             if not file.is_file():
                 continue
             dest = notices / file.relative_to(root / "notices")
-            text = file.read_text(encoding="utf-8")
-            if dest.exists() and dest.read_text(encoding="utf-8") != text:
+            # Notices retain their original encoding; only checkout EOL differences are normalized.
+            contents = file.read_bytes().replace(b"\r\n", b"\n")
+            if dest.exists() and dest.read_bytes() != contents:
                 raise RuntimeError(f"Conflicting dependency notice: {dest.name}")
             dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_text(text, encoding="utf-8", newline="\n")
+            dest.write_bytes(contents)
     resources = package / "NativeResources~/Runtime/resources"
     reference = native["windows-x64"][1] / "resources"
     wanted = entries(reference)
