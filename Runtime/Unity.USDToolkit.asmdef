@@ -6,7 +6,9 @@
     "Editor",
     "LinuxStandalone64",
     "macOSStandalone",
-    "WindowsStandalone64"
+    "WindowsStandalone64",
+    "Android",
+    "iOS"
   ],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

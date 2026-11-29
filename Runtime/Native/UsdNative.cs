@@ -8,7 +8,11 @@ namespace Unity.USDToolkit.Native
 {
     internal static partial class UsdNative
     {
+#if UNITY_IOS && !UNITY_EDITOR
+        private const string DllName = "__Internal";
+#else
         private const string DllName = "UnityUSDToolkitNative";
+#endif
         private const int ErrorBufferSize = 4096;
         // Exact match with the source, deliberately. This used to accept anything >= 2 so that
         // payloads lagging the source (uv0 only, no usdz) kept working while Windows and Linux
@@ -168,7 +172,7 @@ namespace Unity.USDToolkit.Native
         internal static string LoadedPluginDescription =>
             "the loaded " + NativeDllName + " is from " + PluginRelease(LoadedApiVersion);
 
-#if ((UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN) && UNITY_64) || UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX || ((UNITY_STANDALONE_LINUX || UNITY_EDITOR_LINUX) && UNITY_64)
+#if ((UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN) && UNITY_64) || UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX || ((UNITY_STANDALONE_LINUX || UNITY_EDITOR_LINUX) && UNITY_64) || UNITY_IOS || UNITY_ANDROID
         internal static bool IsSupportedPlatform => true;
 #else
         internal static bool IsSupportedPlatform => false;

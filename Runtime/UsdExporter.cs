@@ -1569,80 +1569,7 @@ namespace Unity.USDToolkit
 
         private static NativeRuntimeInfo ConfigureNativeRuntime(UsdExportOptions options)
         {
-            var info = new NativeRuntimeInfo();
-            foreach (string basePath in GetDefaultNativeBasePaths())
-            {
-                info.BasePaths.Add(basePath);
-            }
-
-            string dllSearchPath = TryGetDefaultDllSearchPath();
-            info.DllSearchPath = dllSearchPath;
-            if (!string.IsNullOrWhiteSpace(dllSearchPath))
-            {
-                PrependEnvironmentPath(GetNativeLibrarySearchEnvironmentVariable(), dllSearchPath);
-            }
-
-            if (options.ValidateNativeRuntime)
-            {
-                ValidateNativeRuntimeFiles(info);
-            }
-
-            // The opt-out is honoured in the Editor and in development builds, where a developer
-            // may be iterating on the native plugin without regenerating the manifest. A release
-            // player verifies regardless: post-distribution substitution is the threat this check
-            // exists for, and a shipped build is precisely where it applies (security review).
-            if (options.VerifyNativeRuntimeIntegrity || IsReleasePlayer)
-            {
-                if (!options.VerifyNativeRuntimeIntegrity)
-                {
-                    Debug.LogWarning(
-                        "Unity USD Toolkit: UsdExportOptions.VerifyNativeRuntimeIntegrity was set " +
-                        "to false, but this is a release player, where the native payload is " +
-                        "always verified.");
-                }
-
-                VerifyNativeRuntimeIntegrity(info);
-            }
-
-            string pluginSearchPath = options.PluginSearchPath;
-            if (string.IsNullOrWhiteSpace(pluginSearchPath))
-            {
-                pluginSearchPath = TryGetDefaultPluginSearchPath();
-            }
-            else if (!AllowExternalPluginSearchPath &&
-                !IsTrustedPluginSearchPath(pluginSearchPath, out string untrustedEntry))
-            {
-                // Rejected *before* PXR_PLUGINPATH_NAME is written: the variable is read lazily
-                // by OpenUSD's plugin registry, so setting it first and validating afterwards
-                // (which is what ValidateOpenUsdPluginPath used to do) leaves the process
-                // already pointed at the untrusted directory.
-                throw new UsdExportException(
-                    "UsdExportOptions.PluginSearchPath points outside the package's own native runtime " +
-                    "folders: " + untrustedEntry + ". OpenUSD loads and executes any library named by a " +
-                    "plugInfo.json under this path, so an unvetted directory is refused. Set " +
-                    "UsdExporter.AllowExternalPluginSearchPath from code to use a custom OpenUSD install.",
-                    info.ToDiagnosticString());
-            }
-
-            info.PluginSearchPath = pluginSearchPath;
-            if (!string.IsNullOrWhiteSpace(pluginSearchPath))
-            {
-                // Checked before the variable is written, because writing it is what lets OpenUSD
-                // act on these descriptors.
-                ValidatePluginDescriptorLibraryPaths(info);
-                info.PluginPathEnvironmentValue = ToOpenUsdPluginPathValue(pluginSearchPath, info);
-                Environment.SetEnvironmentVariable("PXR_PLUGINPATH_NAME", info.PluginPathEnvironmentValue);
-            }
-
-            if (options.ValidateOpenUsdPluginPath)
-            {
-                ValidatePluginSearchPath(info);
-            }
-
-            // Marks the process as configured so EnsureRuntimeConfigured stops being a no-op
-            // gate for direct UsdNative callers. Set last: only a completed configuration counts.
-            Volatile.Write(ref runtimeConfigured, true);
-            return info;
+            return ConfigurePortableRuntime(options);
         }
 
         private static void ValidateNativeRuntimeFiles(NativeRuntimeInfo info)
@@ -2515,7 +2442,7 @@ namespace Unity.USDToolkit
 
                 if (!string.IsNullOrWhiteSpace(PluginSearchPath))
                 {
-                    builder.AppendLine("PXR_PLUGINPATH_NAME:");
+                    builder.AppendLine("USD plugin discovery:");
                     builder.AppendLine(PluginSearchPath);
                 }
 

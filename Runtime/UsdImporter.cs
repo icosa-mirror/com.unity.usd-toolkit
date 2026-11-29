@@ -3426,7 +3426,7 @@ namespace Unity.USDToolkit
                 // and a compressed image never becomes a managed array at all.
                 if (UsdNative.SupportsImageBuild && !normalFlips.ContainsKey(paths[index]))
                 {
-                    bool wantsBlocks = options.CompressTextures && !mixedUse.Contains(paths[index]) &&
+                    bool wantsBlocks = options.UseBlockCompression && !mixedUse.Contains(paths[index]) &&
                                        !packSources.Contains(paths[index]);
                     int mode = graySources.Contains(paths[index]) ? 2 : (wantsBlocks ? 1 : 0);
                     UsdNative.NativeImage built = UsdNative.BuildImage(bytes, readAsSrgb, mode,
@@ -3486,7 +3486,7 @@ namespace Unity.USDToolkit
                     // Compressing here rather than at upload time is the point: Texture2D.Compress
                     // runs on the main thread and was 22 seconds of a 38-second import, while this
                     // runs on the worker that already holds the pixels.
-                    else if (options.CompressTextures && !mixedUse.Contains(paths[index]) &&
+                    else if (options.UseBlockCompression && !mixedUse.Contains(paths[index]) &&
                              !packSources.Contains(paths[index]))
                     {
                         CompressDecoded(image, readAsSrgb);
@@ -3544,7 +3544,7 @@ namespace Unity.USDToolkit
                     var flip = normalFlips[path];
                     FlipNormalChannels(image.Rgba, flip.u, flip.v, flip.srgb);
                     image.Transformed = true;
-                    if (options.CompressTextures && !mixedUse.Contains(path) && !packSources.Contains(path))
+                    if (options.UseBlockCompression && !mixedUse.Contains(path) && !packSources.Contains(path))
                     {
                         CompressDecoded(image, flip.srgb);
                     }
@@ -3728,7 +3728,7 @@ namespace Unity.USDToolkit
                         tileNumbers.Add(tile.Key);
                     }
 
-                    bool wantsBlocks = options.CompressTextures && !mixedUse.Contains(key) && !packSources.Contains(key);
+                    bool wantsBlocks = options.UseBlockCompression && !mixedUse.Contains(key) && !packSources.Contains(key);
                     int mode = graySources.Contains(key) ? 2 : (wantsBlocks ? 1 : 0);
                     UsdNative.NativeImage built = UsdNative.BuildUdimAtlas(tilePaths, tileNumbers, srgb, mode,
                                                                            ormUse.Contains(key), maxSide, out string why);
@@ -3885,7 +3885,7 @@ namespace Unity.USDToolkit
                 {
                     KeepOnlyRed(atlas);
                 }
-                else if (options.CompressTextures && !mixedUse.Contains(key) && !packSources.Contains(key))
+                else if (options.UseBlockCompression && !mixedUse.Contains(key) && !packSources.Contains(key))
                 {
                     CompressDecoded(atlas, srgb);
                 }
@@ -4140,7 +4140,7 @@ namespace Unity.USDToolkit
                 }
 
                 var image = new DecodedImage { Width = width, Height = height, Rgba = rgba, Transformed = true };
-                if (options.CompressTextures)
+                if (options.UseBlockCompression)
                 {
                     CompressDecoded(image, true);
                 }
@@ -4212,7 +4212,7 @@ namespace Unity.USDToolkit
                 }
 
                 var image = new DecodedImage { Width = source.Width, Height = source.Height, Rgba = rgba, Transformed = true };
-                if (options.CompressTextures)
+                if (options.UseBlockCompression)
                 {
                     CompressDecoded(image, false);
                 }
@@ -4280,7 +4280,7 @@ namespace Unity.USDToolkit
                     return; // no mask decoded; the material keeps whatever albedo it had
                 }
 
-                if (UsdNative.SupportsImageBuild && options.CompressTextures)
+                if (UsdNative.SupportsImageBuild && options.UseBlockCompression)
                 {
                     UsdNative.NativeImage built = UsdNative.PackAlbedoOpacity(
                         albedo?.Rgba, albedo?.Rgba != null ? albedo.Width : 0, albedo?.Rgba != null ? albedo.Height : 0,
@@ -4321,7 +4321,7 @@ namespace Unity.USDToolkit
                 }
 
                 var image = new DecodedImage { Width = width, Height = height, Rgba = rgba, Transformed = true };
-                if (options.CompressTextures)
+                if (options.UseBlockCompression)
                 {
                     CompressDecoded(image, true);
                 }
@@ -4373,7 +4373,7 @@ namespace Unity.USDToolkit
                 {
                     data.DecodedTextures[source] = null;
                 }
-                else if (options.CompressTextures && image.Rgba != null)
+                else if (options.UseBlockCompression && image.Rgba != null)
                 {
                     CompressDecoded(image, srgbUse.TryGetValue(source, out bool srgb) && srgb);
                 }
@@ -4473,7 +4473,7 @@ namespace Unity.USDToolkit
 
                 // Native (API 12): the packing and the compression in one call, the chain
                 // uploaded from where it was built.
-                if (UsdNative.SupportsImageBuild && options.CompressTextures)
+                if (UsdNative.SupportsImageBuild && options.UseBlockCompression)
                 {
                     UsdNative.NativeImage built = UsdNative.PackMetallicRoughness(
                         HasPixels(metallic) ? metallic.Gray ?? metallic.Rgba : null,
@@ -4515,7 +4515,7 @@ namespace Unity.USDToolkit
                 }
 
                 var image = new DecodedImage { Width = width, Height = height, Rgba = rgba, Transformed = true };
-                if (options.CompressTextures)
+                if (options.UseBlockCompression)
                 {
                     CompressDecoded(image, false);
                 }
@@ -5265,7 +5265,7 @@ namespace Unity.USDToolkit
                     texture = decoded.Blocks != null || decoded.Native != null
                         ? CreateTextureFromBlocks(decoded, linear, name, options.KeepTexturesReadable)
                         : CreateTextureFromRgba(decoded.Width, decoded.Height, decoded.Rgba, linear, name,
-                                                options.CompressTextures, options.KeepTexturesReadable);
+                                                options.UseBlockCompression, options.KeepTexturesReadable);
 
                     // The compressed chain now lives in the texture; keeping the managed copy
                     // until the import ends held every texture twice -- 5 GB of blocks beside
@@ -5292,7 +5292,7 @@ namespace Unity.USDToolkit
             }
             else if (stage.TextureBytes.TryGetValue(path, out byte[] bytes) && bytes != null && bytes.Length > 0)
             {
-                texture = CreateTextureViaLoadImage(bytes, linear, name, options.CompressTextures,
+                texture = CreateTextureViaLoadImage(bytes, linear, name, options.UseBlockCompression,
                                                     options.KeepTexturesReadable);
                 pixelsAreTheFiles = true;
             }
@@ -5543,6 +5543,11 @@ namespace Unity.USDToolkit
 
         private static void ConfigureNativeRuntime(UsdImportOptions options = null)
         {
+            if (options != null)
+                options.BlockCompressionSupported = !UsdRuntimePayload.IsMobilePlayer &&
+                    SystemInfo.SupportsTextureFormat(TextureFormat.DXT1) &&
+                    SystemInfo.SupportsTextureFormat(TextureFormat.DXT5);
+
             UsdExporter.GetRuntimeInfo(new UsdExportOptions
             {
                 VerifyNativeRuntimeIntegrity = options == null || options.VerifyNativeRuntimeIntegrity

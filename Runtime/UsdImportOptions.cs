@@ -40,11 +40,17 @@ namespace Unity.USDToolkit
         /// limit the toolkit sets. Compression costs a fraction of that for a loss that PBR maps
         /// tolerate, which is why it is the default.
         ///
+        /// Portable mobile players initially use RGBA textures. Desktop compression also
+        /// requires both DXT1 and DXT5 support.
+        ///
         /// Turn it off for a stage whose textures carry data rather than appearance -- an
         /// identifier packed into a channel, a lookup table -- where block compression's
         /// approximation is not a quality trade but a wrong answer.
         /// </remarks>
         public bool CompressTextures = true;
+        // Resolved on the main thread before worker decoding; mobile initially uses RGBA.
+        [NonSerialized] internal bool BlockCompressionSupported = true;
+        internal bool UseBlockCompression => CompressTextures && BlockCompressionSupported;
         public bool IncludeInvisible = true;
         public bool GenerateColliders;
         public bool RecalculateNormalsIfMissing = true;

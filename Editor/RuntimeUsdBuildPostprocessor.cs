@@ -14,6 +14,7 @@ namespace Unity.USDToolkit.Editor
 
         public void OnPostprocessBuild(BuildReport report)
         {
+            if (UsdRuntimeBuildProfile.IsAssembled) return;
             if (report.summary.platform != BuildTarget.StandaloneWindows64 &&
                 report.summary.platform != BuildTarget.StandaloneOSX &&
                 report.summary.platform != BuildTarget.StandaloneLinux64)
