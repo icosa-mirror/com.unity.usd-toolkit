@@ -34,3 +34,10 @@ This profile builds the Toolkit native wrapper against the cross-platform SDK fr
 4. The stock Runtime/Plugins payload and C# platform gates still describe the upstream desktop package. Later work must integrate these native artifacts into the Unity package, add iOS internal imports/static retention, Android resource extraction, matching runtime manifests, and mobile texture selection.
 5. The uncompressed native image path is checked. This does not validate mobile GPU compression, Unity shaders, packed material channels, rendering fidelity, animation or physics behaviour.
 6. SDK provenance checks do not claim a fresh upstream security scan. Existing release/scanning gates still apply; these native artifacts are development candidates, not a published release.
+## Verified native baseline
+
+1. [CI run 46300421318](https://github.com/icosa-mirror/com.unity.usd-toolkit/actions/runs/46300421318) passed all eight targets at Toolkit source **f03da60e79e83ed4beefa3d43ec78b86df52d50a**. It consumed the locked SDK source **0133a7953516ca00e457bc4b9dc4d2d43bf19c19**.
+2. Windows x64, Linux x64, macOS ARM64 and macOS Intel executed the staged native consumer successfully: USDA/USDC mesh/material/texture-asset round trips, USDZ texture bytes and native PNG decoding.
+3. Android ARM64/x64 passed wrapper/consumer compilation and linking, C API inspection, embedded-dependency checks and 16 KB ELF alignment checks. iOS device/simulator ARM64 passed static wrapper/consumer linking with release dead stripping and platform metadata inspection. Mobile execution remains unverified.
+4. All targets checked the 121 declared C API functions. Eight toolkit-native-TARGET artifacts and eight toolkit-logs-TARGET artifacts were uploaded. The native manifests bind each candidate to its Toolkit source, SDK source and pinned input artifact digest.
+5. This completes the native build/CI phase. Managed mobile platform gates, replacement Unity plugin payloads, runtime resource loading, iOS internal imports and Unity/device tests remain downstream integration work. This run does not establish a working mobile Unity package.
