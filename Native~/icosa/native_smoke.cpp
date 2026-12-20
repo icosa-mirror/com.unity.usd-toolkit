@@ -47,6 +47,7 @@ static void readStage(const std::string& path, bool geometryOnly = false) {
             std::fprintf(stderr, "[ToolkitNative] import time kind=%d range=%g..%g\n",
                          time.readTimeKind, time.startTimeCode, time.endTimeCode);
             RUsd_ExportStage(stage, (path + ".snapshot.usda").c_str(), 0);
+            RUsd_ExportStage(stage, (path + ".composed.usda").c_str(), 1);
             throw std::runtime_error("mesh count");
         }
         if (geometryOnly) {

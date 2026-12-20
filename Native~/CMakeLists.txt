@@ -278,7 +278,9 @@ if(WIN32)
             NOMINMAX
             WIN32_LEAN_AND_MEAN
     )
-else()
+elseif(NOT (APPLE AND RUSD_OPENUSD_PROFILE STREQUAL "icosa" AND CMAKE_SYSTEM_NAME STREQUAL "Darwin"))
+    # The macOS static SDK consumer must use the SDK's C++ type visibility.
+    # Its public dylib surface is restricted by the explicit RUsd export list.
     set_target_properties(UnityUSDToolkitNative PROPERTIES
         C_VISIBILITY_PRESET hidden
         CXX_VISIBILITY_PRESET hidden
