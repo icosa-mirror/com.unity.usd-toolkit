@@ -42,6 +42,11 @@ static void readStage(const std::string& path, bool geometryOnly = false) {
                 RUsd_GetImportNodeInfo(stage, i, node, sizeof(node), &matrix, &visible);
                 std::fprintf(stderr, "[ToolkitNative] node %s visible=%d\n", node, visible);
             }
+            RUsdImportTimeInfo time = {};
+            RUsd_GetImportTimeInfo(stage, &time);
+            std::fprintf(stderr, "[ToolkitNative] import time kind=%d range=%g..%g\n",
+                         time.readTimeKind, time.startTimeCode, time.endTimeCode);
+            RUsd_ExportStage(stage, (path + ".snapshot.usda").c_str(), 0);
             throw std::runtime_error("mesh count");
         }
         if (geometryOnly) {

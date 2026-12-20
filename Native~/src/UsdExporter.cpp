@@ -5003,6 +5003,8 @@ bool BuildImportedMesh(
     VtArray<GfVec3f> pointsValue;
     if (!mesh.GetPointsAttr().Get(&pointsValue, time) || pointsValue.empty())
     {
+        AppendImportWarning(context, "mesh '" + mesh.GetPath().GetString() +
+            "' has no readable points at the import time; mesh skipped.");
         return false;
     }
 
@@ -5016,6 +5018,8 @@ bool BuildImportedMesh(
         faceVertexCountsValue.empty() ||
         faceVertexIndicesValue.empty())
     {
+        AppendImportWarning(context, "mesh '" + mesh.GetPath().GetString() +
+            "' has no readable face topology at the import time; mesh skipped.");
         return false;
     }
 
@@ -5352,7 +5356,13 @@ bool BuildImportedMesh(
         ReadDisplayColor(mesh.GetPrim(), time), &importedMesh->indices, &importedMesh->submeshes);
 
     importedMesh->visible = UsdGeomImageable(mesh.GetPrim()).ComputeVisibility(time) == UsdGeomTokens->invisible ? 0 : 1;
-    return !importedMesh->indices.empty();
+    if (importedMesh->indices.empty())
+    {
+        AppendImportWarning(context, "mesh '" + mesh.GetPath().GetString() +
+            "' has no triangles after triangulation; mesh skipped.");
+        return false;
+    }
+    return true;
 }
 
 // Value identity of an export material. Built field by field: the fixed-size path buffers
