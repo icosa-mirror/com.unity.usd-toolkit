@@ -28,7 +28,22 @@ static void readStage(const std::string& path, bool geometryOnly = false) {
         double units = 0;
         int up = 0, meshes = 0, materials = 0;
         check(RUsd_GetImportInfo(stage, root, sizeof(root), &units, &up, &meshes, &materials), stage, "info");
-        require(meshes == 1, "mesh count");
+        if (meshes != 1) {
+            char diagnostics[4096] = {};
+            int nodes = 0;
+            RUsd_GetDiagnostics(stage, diagnostics, sizeof(diagnostics));
+            RUsd_GetImportNodeCount(stage, &nodes);
+            std::fprintf(stderr, "[ToolkitNative] FAIL: %s meshes=%d nodes=%d root=%s diagnostics=%.2000s\n",
+                         path.c_str(), meshes, nodes, root, diagnostics);
+            for (int i = 0; i < nodes && i < 8; ++i) {
+                char node[512] = {};
+                RUsdMatrix4x4 matrix = {};
+                int visible = 0;
+                RUsd_GetImportNodeInfo(stage, i, node, sizeof(node), &matrix, &visible);
+                std::fprintf(stderr, "[ToolkitNative] node %s visible=%d\n", node, visible);
+            }
+            throw std::runtime_error("mesh count");
+        }
         if (geometryOnly) {
             RUsd_Destroy(stage);
             return;

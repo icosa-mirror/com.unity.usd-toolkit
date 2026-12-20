@@ -160,7 +160,13 @@ def main():
     desktop = cfg["os"] in ("windows","linux","macos")
     if desktop:
         env[sdk.LOCK["plugin_path_variable"]]=(artifact/"resources").as_posix()+"/"
-        call([artifact/executable,artifact/"roundtrip"],"runtime-smoke")
+        try:
+            call([artifact/executable, artifact/"roundtrip"], "runtime-smoke")
+        except RuntimeError:
+            # Keep the generated fixture with the log for cross-platform diagnosis.
+            if (artifact / "roundtrip").is_dir():
+                shutil.copytree(artifact / "roundtrip", logs / "roundtrip", dirs_exist_ok=True)
+            raise
     if (REPO/".git").exists():
         source=subprocess.check_output(["git","-C",REPO,"rev-parse","HEAD"],text=True).strip()
         dirty=bool(subprocess.check_output(["git","-C",REPO,"status","--porcelain"],text=True).strip())
