@@ -5,7 +5,7 @@ This profile builds the Toolkit native wrapper against the cross-platform SDK fr
 ## Pinned inputs
 
 1. Toolkit starting point: f2be8006c749eed001d9b681e1000a50768c1b6b.
-2. OpenUSD SDK: source 0133a7953516ca00e457bc4b9dc4d2d43bf19c19, successful SDK workflow run 46283397834.
+2. OpenUSD SDK: source c6141ba56c24c78dd9b01ae7f2b62ff5703f83af, [SDK workflow run 50631415024](https://github.com/icosa-mirror/OpenUSD/actions/runs/50631415024).
 3. sdk-lock.json pins each target's GitHub artifact ID and ZIP SHA-256. The fetcher additionally checks the tar checksum, successful SDK validation record, clean source identity, target configuration, exact file inventory and hashes.
 4. CMake rechecks SDK provenance before compilation. The OpenUSD source's recorded Git object IDs must match the SDK, and the Toolkit's existing 29-file inflater hash gate remains enabled. This profile does not use USD_TOOLKIT_SKIP_SOURCE_PROVENANCE.
 5. These inputs are GitHub Actions artifacts and can expire. Before expiry, migrate them to an explicitly published, checksum-pinned SDK release or update the lock to a newly verified SDK run. Do not silently fall back to another run or an unverified local build.
@@ -29,7 +29,7 @@ This profile builds the Toolkit native wrapper against the cross-platform SDK fr
 ### Updating the SDK
 
 1. Verify all eight archives from one clean OpenUSD SDK run. Update the source commit, run ID, artifact IDs and ZIP hashes together. CI checks out the inflater source at the locked commit.
-2. Copy usd_internal_namespace and plugin_path_variable from the verified manifest profile into the lock. The current pin uses icosaUsd_v0_1 and ICOSA_USD_PLUGINPATH. The standard OpenUSD 0.27.2 profile uses pxrInternal_v0_27_2 and PXR_PLUGINPATH_NAME.
+2. Copy usd_internal_namespace and plugin_path_variable from the verified manifest profile into the lock. The current OpenUSD 0.27.2 profile uses pxrInternal_v0_27_2 and PXR_PLUGINPATH_NAME.
 3. Set format_plugins to true only for a complete SDK matrix with Alembic, Draco and MaterialX enabled. The verifier checks all three flags against each artifact. The legacy pin keeps format_plugins false.
 4. Rebuild native libraries and assemble the package together. The standard variable is process-wide and may also affect other OpenUSD integrations in the same application.
 
@@ -41,9 +41,9 @@ This profile builds the Toolkit native wrapper against the cross-platform SDK fr
 4. The assembled UPM archive includes desktop Editor tools, optional Recorder integration, portable managed bindings, iOS static-link processing, Android resource extraction and a matching payload manifest. Install the built archive rather than the source Git URL. Player builds, stripping and device execution remain separate integration checks.
 5. The uncompressed native image path is checked. This does not validate mobile GPU compression, Unity shaders, packed material channels, rendering fidelity, animation or physics behaviour.
 6. SDK provenance checks do not claim a fresh upstream security scan. Existing release/scanning gates still apply; these native artifacts are development candidates, not a published release.
-## Verified native baseline
+## Historical native baseline before format plugins
 
-1. [CI run 46300421318](https://github.com/icosa-mirror/com.unity.usd-toolkit/actions/runs/46300421318) passed all eight targets at Toolkit source **f03da60e79e83ed4beefa3d43ec78b86df52d50a**. It consumed the locked SDK source **0133a7953516ca00e457bc4b9dc4d2d43bf19c19**.
+1. [CI run 46300421318](https://github.com/icosa-mirror/com.unity.usd-toolkit/actions/runs/46300421318) passed all eight targets at Toolkit source **f03da60e79e83ed4beefa3d43ec78b86df52d50a**. It consumed the previous SDK source **0133a7953516ca00e457bc4b9dc4d2d43bf19c19**.
 2. Windows x64, Linux x64, macOS ARM64 and macOS Intel executed the staged native consumer successfully: USDA/USDC mesh/material/texture-asset round trips, USDZ texture bytes and native PNG decoding.
 3. Android ARM64/x64 passed wrapper/consumer compilation and linking, C API inspection, embedded-dependency checks and 16 KB ELF alignment checks. iOS device/simulator ARM64 passed static wrapper/consumer linking with release dead stripping and platform metadata inspection. Mobile execution remains unverified.
 4. All targets checked the 121 declared C API functions. Eight toolkit-native-TARGET artifacts and eight toolkit-logs-TARGET artifacts were uploaded. The native manifests bind each candidate to its Toolkit source, SDK source and pinned input artifact digest.
