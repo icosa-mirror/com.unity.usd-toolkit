@@ -1,9 +1,9 @@
 {
   "name": "org.icosa.usd-toolkit",
-  "displayName": "USD Toolkit (Icosa runtime)",
+  "displayName": "USD Toolkit (Icosa)",
   "version": "0.8.2-icosa.1",
   "unity": "6000.6",
-  "description": "Runtime USD import/export for Unity 6.6 using Icosa cross-platform OpenUSD builds. Fork of Unity USD Toolkit.",
+  "description": "Desktop Editor tools and cross-platform runtime USD import/export for Unity 6.6. Fork of Unity USD Toolkit.",
   "license": "SEE LICENSE.md",
   "dependencies": {
     "com.unity.modules.audio": "1.0.0",

@@ -37,7 +37,7 @@ This profile builds the Toolkit native wrapper against the cross-platform SDK fr
 1. Every target compiles the wrapper and a consumer, then inspects the native binary for the declared API functions. Android checks architecture, embedded USD/TBB dependencies and 16 KB LOAD alignment. iOS links with dead stripping and checks device/simulator metadata.
 2. Desktop consumers execute from the staged artifact, with relative library search paths. They export/reopen USDA and USDC meshes/materials, package/read USDZ, resolve the exact PNG asset bytes and decode a known PNG pixel through the native image codec.
 3. Mobile execution is not claimed. There is no Unity player, APK, Xcode app or device test in this phase.
-4. The assembled UPM archive includes portable managed bindings, iOS static-link processing, Android resource extraction and a matching payload manifest. Install the built archive rather than the source Git URL. Player builds, stripping and device execution remain separate integration checks.
+4. The assembled UPM archive includes desktop Editor tools, optional Recorder integration, portable managed bindings, iOS static-link processing, Android resource extraction and a matching payload manifest. Install the built archive rather than the source Git URL. Player builds, stripping and device execution remain separate integration checks.
 5. The uncompressed native image path is checked. This does not validate mobile GPU compression, Unity shaders, packed material channels, rendering fidelity, animation or physics behaviour.
 6. SDK provenance checks do not claim a fresh upstream security scan. Existing release/scanning gates still apply; these native artifacts are development candidates, not a published release.
 ## Verified native baseline

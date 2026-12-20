@@ -26,8 +26,9 @@ public static class PortablePackageSmoke
             VerifyPlugin($"{root}/Runtime/Plugins/Android/arm64-v8a/libUnityUSDToolkitNative.so", BuildTarget.Android, "ARM64");
             VerifyPlugin($"{root}/Runtime/Plugins/Android/x86_64/libUnityUSDToolkitNative.so", BuildTarget.Android, "x86_64");
             var editorAssembly = AppDomain.CurrentDomain.GetAssemblies().Single(a => a.GetName().Name == "Unity.USDToolkit.Editor");
-            Require(!editorAssembly.GetTypes().Any(t => typeof(ScriptedImporter).IsAssignableFrom(t)), "Editor asset importer included");
-            Debug.Log($"{Prefix} plugin metadata and runtime-only Editor assembly passed");
+            Require(typeof(ScriptedImporter).IsAssignableFrom(editorAssembly.GetType("Unity.USDToolkit.Editor.UsdStageImporter", true)),
+                    "USD asset importer missing");
+            Debug.Log($"{Prefix} plugin metadata and Editor assembly passed");
             VerifyAndroidInputs(editorAssembly);
 
             string output = Path.GetFullPath("SmokeOutput");
@@ -82,6 +83,7 @@ public static class PortablePackageSmoke
                     UnityEngine.Object.DestroyImmediate(result.RootObject);
                 }
             }
+            VerifyEditorImport(Path.Combine(output, "portable.usdz"));
             UnityEngine.Object.DestroyImmediate(source);
             Debug.Log($"{Prefix} ALL PASS; Unity={Application.unityVersion}; imports={imports}; {info}");
         }
@@ -90,6 +92,37 @@ public static class PortablePackageSmoke
             Debug.LogError($"{Prefix} FAIL {error}");
             EditorApplication.Exit(1);
             throw;
+        }
+    }
+
+    private static void VerifyEditorImport(string archive)
+    {
+        string path = $"Assets/ToolkitSmoke-{Guid.NewGuid():N}.usdz";
+        File.Copy(archive, path);
+        try
+        {
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            var importer = AssetImporter.GetAtPath(path);
+            Require(importer is ScriptedImporter && importer.GetType().Name == "UsdStageImporter", "USDZ importer registration");
+            var inspector = Editor.CreateEditor(importer);
+            try
+            {
+                Require(inspector != null && inspector.GetType().Name == "UsdStageImporterEditor", "USDZ custom inspector");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(inspector);
+            }
+            importer.SaveAndReimport();
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Require(model != null && model.GetComponentInChildren<MeshRenderer>(true) != null, "USDZ model reimport");
+            var assets = AssetDatabase.LoadAllAssetsAtPath(path);
+            Require(assets.OfType<Mesh>().Any() && assets.OfType<Material>().Any(), "USDZ mesh and material sub-assets");
+            Debug.Log($"{Prefix} PASS Editor USDZ import, inspector and reimport");
+        }
+        finally
+        {
+            AssetDatabase.DeleteAsset(path);
         }
     }
 

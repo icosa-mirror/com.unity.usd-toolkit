@@ -6,6 +6,7 @@
   "toolkit_base": "f2be8006c749eed001d9b681e1000a50768c1b6b",
   "usd_internal_namespace": "icosaUsd_v0_1",
   "plugin_path_variable": "ICOSA_USD_PLUGINPATH",
+  "format_plugins": false,
   "targets": {
     "macos-arm64": {
       "os": "macos",

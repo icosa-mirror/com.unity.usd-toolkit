@@ -9,8 +9,7 @@ using Object = UnityEngine.Object;
 namespace Unity.USDToolkit.Editor
 {
     /// <summary>
-    /// Imports .usd, .usda, .usdc and .usdz files -- and Alembic (.abc) and Draco (.drc) files, which
-    /// OpenUSD reads through its file format plugins -- in the project as model assets: the stage's
+    /// Imports .usd, .usda, .usdc and .usdz files in the project as model assets: the stage's
     /// hierarchy as the main GameObject (drag it into a scene, or make it a prefab variant), with
     /// its meshes, materials, textures and animation as sub-assets (and, with
     /// <see cref="GenerateAnimationClip"/>, the animation as an AnimationClip), so nothing has to be imported
@@ -22,25 +21,26 @@ namespace Unity.USDToolkit.Editor
     /// asset's Inspector.
     /// </summary>
     // The file types this importer takes by default, and the ones it is only offered for, where
-    // another installed package imports them already. .abc and .drc are read through OpenUSD's
-    // usdAbc and usdDraco plugins, which every payload carries.
+    // another installed package imports them already. The legacy portable SDK omits usdAbc and usdDraco.
     [ScriptedImporter(Version,
         new string[]
         {
 #if !USD_TOOLKIT_OTHER_USD_IMPORTER
             "usd", "usda", "usdc", "usdz",
 #endif
-#if !USD_TOOLKIT_OTHER_ALEMBIC_IMPORTER
+#if !USD_TOOLKIT_NO_FORMAT_PLUGINS && !USD_TOOLKIT_OTHER_ALEMBIC_IMPORTER
             "abc",
 #endif
+#if !USD_TOOLKIT_NO_FORMAT_PLUGINS
             "drc",
+#endif
         },
         new string[]
         {
 #if USD_TOOLKIT_OTHER_USD_IMPORTER
             "usd", "usda", "usdc", "usdz",
 #endif
-#if USD_TOOLKIT_OTHER_ALEMBIC_IMPORTER
+#if !USD_TOOLKIT_NO_FORMAT_PLUGINS && USD_TOOLKIT_OTHER_ALEMBIC_IMPORTER
             "abc",
 #endif
         })]

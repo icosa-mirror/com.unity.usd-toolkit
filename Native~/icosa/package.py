@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble one runtime-only UPM package from a coherent native CI matrix."""
+"""Assemble one desktop Editor and cross-platform runtime UPM package from a coherent native CI matrix."""
 import argparse
 import gzip
 import hashlib
@@ -123,6 +123,25 @@ def generated_profile(build_id, manifest_hash):
 """
 
 
+def editor_contents(source):
+    # Only the legacy SDK needs the optional format importers suppressed.
+    if source.name == "Unity.USDToolkit.Editor.asmdef" and not LOCK["format_plugins"]:
+        assembly = json.loads(source.read_text(encoding="utf-8"))
+        assembly["versionDefines"].append({
+            "name": "org.icosa.usd-toolkit", "expression": "", "define": "USD_TOOLKIT_NO_FORMAT_PLUGINS"
+        })
+        return f"{json.dumps(assembly, indent=2)}\n".encode()
+    return source.read_bytes()
+
+
+def copy_editor(package):
+    # Preserve the upstream importer GUIDs and Recorder's optional assembly.
+    shutil.copy2(REPO / "Editor.meta", package)
+    shutil.copytree(REPO / "Editor", package / "Editor", ignore=shutil.ignore_patterns("__pycache__"))
+    assembly = Path("Editor/Unity.USDToolkit.Editor.asmdef")
+    (package / assembly).write_bytes(editor_contents(REPO / assembly))
+
+
 def assemble(args):
     native = verify_inputs(args.artifacts.resolve(), args.expected_source)
     output = args.output.resolve()
@@ -134,9 +153,7 @@ def assemble(args):
         shutil.rmtree(package)
     package.mkdir()
     shutil.copytree(REPO / "Runtime", package / "Runtime", ignore=shutil.ignore_patterns("Plugins", "Plugins.meta", "__pycache__"))
-    (package / "Editor").mkdir()
-    for name in ("PortableRuntimeBuildProcessor.cs", "Unity.USDToolkit.Editor.asmdef"):
-        shutil.copy2(REPO / "Editor" / name, package / "Editor" / name)
+    copy_editor(package)
     shutil.copy2(REPO / "LICENSE.md", package)
     notices = package / "ThirdPartyNotices~"
     if (REPO / "ThirdPartyNotices~/licenses").exists():
@@ -292,8 +309,11 @@ def verify_archive(archive):
             raise RuntimeError("Duplicate Unity GUIDs in the package")
         if any("/Plugins/" in name and name.endswith("libc++_shared.so") for name in names):
             raise RuntimeError("Android C++ runtime must come from Unity's verified selected NDK")
-        if any(name.startswith("package/Editor/") and name.endswith(".cs") and not name.endswith("/PortableRuntimeBuildProcessor.cs") for name in names):
-            raise RuntimeError("Editor authoring workflow was included in the runtime package")
+        for source in (REPO / "Editor").rglob("*"):
+            if source.suffix in (".cs", ".asmdef", ".meta"):
+                entry = f"package/{source.relative_to(REPO).as_posix()}"
+                if entry not in names or bundle.extractfile(entry).read() != editor_contents(source):
+                    raise RuntimeError(f"Missing or changed Editor package file: {entry}")
 
 
 def main():
