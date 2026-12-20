@@ -4,6 +4,8 @@
   "run_id": 46283397834,
   "source": "0133a7953516ca00e457bc4b9dc4d2d43bf19c19",
   "toolkit_base": "f2be8006c749eed001d9b681e1000a50768c1b6b",
+  "usd_internal_namespace": "icosaUsd_v0_1",
+  "plugin_path_variable": "ICOSA_USD_PLUGINPATH",
   "targets": {
     "macos-arm64": {
       "os": "macos",

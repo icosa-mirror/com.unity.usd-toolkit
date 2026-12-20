@@ -159,7 +159,7 @@ def main():
         raise RuntimeError("Unexpected shared USD/TBB dependency")
     desktop = cfg["os"] in ("windows","linux","macos")
     if desktop:
-        env["ICOSA_USD_PLUGINPATH"]=(artifact/"resources").as_posix()+"/"
+        env[sdk.LOCK["plugin_path_variable"]]=(artifact/"resources").as_posix()+"/"
         call([artifact/executable,artifact/"roundtrip"],"runtime-smoke")
     if (REPO/".git").exists():
         source=subprocess.check_output(["git","-C",REPO,"rev-parse","HEAD"],text=True).strip()

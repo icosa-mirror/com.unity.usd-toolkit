@@ -5,6 +5,7 @@ namespace Unity.USDToolkit
     {
         internal static readonly bool IsAssembled = false;
         internal const string PackageName = "org.icosa.usd-toolkit";
+        internal const string PluginPathVariable = "";
         internal const string BuildId = "";
         internal const string ManifestSha256 = "";
         internal const string ExpectedOpenUsdVersion = "0.27.2";

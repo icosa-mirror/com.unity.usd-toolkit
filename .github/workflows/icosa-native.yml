@@ -64,11 +64,20 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;27.2.12479018'
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - name: Read OpenUSD revision from the SDK lock
+        id: sdk-lock
+        shell: python
+        run: |
+          import json, os
+          from pathlib import Path
+          lock = json.loads(Path("Native~/icosa/sdk-lock.json").read_text(encoding="utf-8"))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"source={lock['source']}", file=output)
       - name: Obtain the matching OpenUSD inflater source
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           repository: icosa-mirror/OpenUSD
-          ref: 0133a7953516ca00e457bc4b9dc4d2d43bf19c19
+          ref: ${{ steps.sdk-lock.outputs.source }}
           path: _native/openusd-source
           persist-credentials: false
           sparse-checkout: pxr/imaging/plugin/hioOpenEXR/OpenEXR/deflate

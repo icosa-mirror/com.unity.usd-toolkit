@@ -10,9 +10,10 @@ import subprocess
 import tarfile
 import uuid
 
+from sdk import LOCK
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
-LOCK = json.loads((HERE / "sdk-lock.json").read_text(encoding="utf-8"))
 
 
 def digest(path):
@@ -112,6 +113,7 @@ def generated_profile(build_id, manifest_hash):
     {{
         internal static readonly bool IsAssembled = true;
         internal const string PackageName = "org.icosa.usd-toolkit";
+        internal const string PluginPathVariable = "{LOCK['plugin_path_variable']}";
         internal const string BuildId = "{build_id}";
         internal const string ManifestSha256 = "{manifest_hash}";
         internal const string ExpectedOpenUsdVersion = "0.27.2";
@@ -259,6 +261,8 @@ def verify_archive(archive):
         profile = bundle.extractfile("package/Runtime/Portable/UsdRuntimeBuildProfile.g.cs").read().decode()
         if hashlib.sha256(manifest_bytes).hexdigest() not in profile or manifest["buildId"] not in profile or "IsAssembled = true" not in profile:
             raise RuntimeError("Managed assembly build profile does not bind the payload manifest")
+        if f'PluginPathVariable = "{LOCK["plugin_path_variable"]}";' not in profile:
+            raise RuntimeError("Managed plugin path variable differs from the SDK lock")
         for entry in manifest["resources"]:
             data = bundle.extractfile(f"package/NativeResources~/Runtime/resources/{entry['path']}").read()
             if len(data) != entry["size"] or hashlib.sha256(data).hexdigest() != entry["sha256"]:

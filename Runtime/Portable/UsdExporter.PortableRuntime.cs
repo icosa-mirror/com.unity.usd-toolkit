@@ -18,7 +18,8 @@ namespace Unity.USDToolkit
                 throw new UsdExportException("The portable SDK profile uses its verified schema resources. External plugin paths require a separate native profile.", resources);
             if (!string.IsNullOrEmpty(nativeRoot))
                 PrependEnvironmentPath(GetNativeLibrarySearchEnvironmentVariable(), nativeRoot);
-            Environment.SetEnvironmentVariable("ICOSA_USD_PLUGINPATH", resources.Replace('\\', '/') + "/");
+            Environment.SetEnvironmentVariable(UsdRuntimeBuildProfile.PluginPathVariable,
+                                               $"{resources.Replace('\\', '/')}/");
             var info = new NativeRuntimeInfo
             {
                 DllSearchPath = nativeRoot,

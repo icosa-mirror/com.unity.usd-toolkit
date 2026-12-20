@@ -14,6 +14,15 @@ HERE = Path(__file__).resolve().parent
 LOCK = json.loads((HERE / "sdk-lock.json").read_text(encoding="utf-8"))
 
 
+# Keep the legacy SDK usable until replacement archives have been verified.
+SUPPORTED_PROFILES = {
+    ("icosaUsd_v0_1", "ICOSA_USD_PLUGINPATH"),
+    ("pxrInternal_v0_27_2", "PXR_PLUGINPATH_NAME"),
+}
+if (LOCK["usd_internal_namespace"], LOCK["plugin_path_variable"]) not in SUPPORTED_PROFILES:
+    raise RuntimeError("Unsupported OpenUSD namespace and plugin path variable in SDK lock")
+
+
 def sha256(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -44,8 +53,8 @@ def input_data(target, artifact):
             raise RuntimeError(f"SDK configuration mismatch: {key}")
     profile = manifest["profile"]
     if (profile.get("usd_linkage") != "static-monolithic" or profile.get("tbb_linkage") != "static" or
-            profile.get("usd_internal_namespace") != "icosaUsd_v0_1" or
-            profile.get("plugin_path_variable") != "ICOSA_USD_PLUGINPATH" or profile.get("draco") is not False):
+            profile.get("usd_internal_namespace") != LOCK["usd_internal_namespace"] or
+            profile.get("plugin_path_variable") != LOCK["plugin_path_variable"] or profile.get("draco") is not False):
         raise RuntimeError("Unexpected SDK build profile")
     return manifest_bytes, manifest, archive_name, archive_hash
 
