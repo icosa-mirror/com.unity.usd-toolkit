@@ -36,10 +36,10 @@ This is the Icosa fork of Unity USD Toolkit for **Unity 6.6**. It uses one pinne
 
 1. Windows/Linux players use x64 native plugins. macOS uses a universal ARM64/x64 plugin.
 2. Android supports ARM64 and x64 with NDK 27.2.12479018. The build processor verifies Unity's selected NDK runtime against the pinned native input, and Unity supplies libc++_shared.so. The package avoids adding a competing copy.
-3. iOS links its selected device/simulator static wrapper, USD and TBB archives into UnityFramework. The processor retains registrations and entry points and adds CoreFoundation. Both device and simulator use ARM64.
+3. iOS links its selected device/simulator static wrapper, USD, TBB and any enabled format dependencies into UnityFramework. The processor retains registrations and entry points and adds CoreFoundation. Both device and simulator use ARM64.
 4. Schema resources are staged automatically into StreamingAssets. Android initialization extracts checksummed resources into an application cache identified by the package build ID.
 5. Mobile texture imports initially use RGBA instead of the desktop DXT path. This preserves the existing material/texture conversion but uses more memory than mobile GPU compression. ASTC/ETC2 selection needs later device measurements and implementation.
-6. The SDK profile excludes MaterialX, Alembic and Draco native dependencies. The Toolkit's existing runtime conversion code remains; a build does not establish full shader or material parity for every source asset.
+6. Format-enabled builds can read and write Alembic and Draco geometry at runtime. MaterialX support reads USD material definitions. Unity shader conversion still depends on the Toolkit and render pipeline. The legacy SDK lacks these three dependencies.
 
 ## Integrity and scope
 

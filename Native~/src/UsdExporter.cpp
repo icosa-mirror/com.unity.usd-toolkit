@@ -152,7 +152,9 @@
 #include <pxr/usd/usd/specializes.h>
 #include <pxr/base/arch/export.h>
 
-#if RUSD_ENABLE_DRACO_EXPORT
+#if RUSD_ENABLE_DRACO_EXPORT && defined(PXR_STATIC)
+#include <pxr/usd/plugin/usdDraco/writer.h>
+#elif RUSD_ENABLE_DRACO_EXPORT
 PXR_NAMESPACE_OPEN_SCOPE
 // usdDraco's writer (pxr/usd/plugin/usdDraco/writer.h, which OpenUSD does not install), exported
 // from the OpenUSD library by Native~/patches/openusd-26.05-windows-draco.patch.

@@ -210,9 +210,10 @@ def assemble(args):
     for target in ("ios-arm64", "ios-simulator-arm64"):
         record, root = native[target]
         files = [("wrapper", root / record["library"], f"NativeResources~/Native/{target}/{record['library']}")]
-        for name in ("libusd_m.a", "libtbb.a"):
-            files.append(("core" if name == "libusd_m.a" else "tbb", root / "static-dependencies" / name,
-                          f"NativeResources~/Native/{target}/{name}"))
+        roles = {"libusd_m.a": "core", "libtbb.a": "tbb"}
+        for archive in sorted((root / "static-dependencies").glob("*.a")):
+            files.append((roles.get(archive.name, "format"), archive,
+                          f"NativeResources~/Native/{target}/{archive.name}"))
         add_target(target, files)
     identity = {"schema": 1, "source": args.expected_source, "sdkSource": LOCK["source"], "resources": wanted,
                 "targets": sorted(targets, key=lambda target: target["target"])}
@@ -227,7 +228,10 @@ def assemble(args):
     write_json(package / "package.json", info)
     documentation = package / "Documentation~"
     documentation.mkdir()
-    shutil.copy2(HERE / "PACKAGE.md", documentation / "index.md")
+    guide = (HERE / "PACKAGE.md").read_text(encoding="utf-8")
+    state = "enabled" if LOCK["format_plugins"] else "disabled"
+    (documentation / "index.md").write_text(
+        f"{guide}\nAlembic, Draco and MaterialX in this build are **{state}**.\n", encoding="utf-8", newline="\n")
     for path in sorted(package.rglob("*")):
         if any(part.endswith("~") for part in path.relative_to(package).parts) or path.suffix == ".meta":
             continue
@@ -291,7 +295,10 @@ def verify_archive(archive):
                 if actual != entry["sha256"]:
                     raise RuntimeError("Packaged native checksum mismatch")
             if target["target"].startswith("ios-"):
-                if len(target["files"]) != 3:
+                roles = sorted(entry["role"] for entry in target["files"])
+                expected = ["core", "wrapper", "tbb"] + ["format"] * (4 if LOCK["format_plugins"] else 0)
+                if roles != sorted(expected) or (LOCK["format_plugins"] and not any(
+                        Path(entry["path"]).name == "libMaterialX.a" for entry in target["files"])):
                     raise RuntimeError("iOS static dependencies are incomplete")
             else:
                 path = target["files"][0]["path"]

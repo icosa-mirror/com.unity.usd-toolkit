@@ -22,7 +22,7 @@ This profile builds the Toolkit native wrapper against the cross-platform SDK fr
 
 1. Statically embed OpenUSD/TBB in desktop and Android shared wrappers, retaining registration objects and hiding the embedded SDK symbols.
 2. Build a static Toolkit wrapper for iOS. Its artifact includes the matching USD/TBB static dependencies separately; the final application must link/retain all required inputs.
-3. Disable only the optional patched Draco writer for the SDK profile. The normal unity profile defaults to its existing Draco-enabled build.
+3. Use the Draco writer header from the verified static SDK when its format plugins are enabled. The stock Unity profile uses its patched shared-library export.
 4. Skip the legacy shared-TBB header and global runtime-ABI check for the embedded profile. Keep that check for the stock shared-library profile.
 5. Preserve the RUsd native API version and existing C signatures. The native smoke test and generated Unity runtime use the plugin path variable pinned in sdk-lock.json.
 
@@ -30,7 +30,8 @@ This profile builds the Toolkit native wrapper against the cross-platform SDK fr
 
 1. Verify all eight archives from one clean OpenUSD SDK run. Update the source commit, run ID, artifact IDs and ZIP hashes together. CI checks out the inflater source at the locked commit.
 2. Copy usd_internal_namespace and plugin_path_variable from the verified manifest profile into the lock. The current pin uses icosaUsd_v0_1 and ICOSA_USD_PLUGINPATH. The standard OpenUSD 0.27.2 profile uses pxrInternal_v0_27_2 and PXR_PLUGINPATH_NAME.
-3. Rebuild native libraries and assemble the package together. The standard variable is process-wide and may also affect other OpenUSD integrations in the same application.
+3. Set format_plugins to true only for a complete SDK matrix with Alembic, Draco and MaterialX enabled. The verifier checks all three flags against each artifact. The legacy pin keeps format_plugins false.
+4. Rebuild native libraries and assemble the package together. The standard variable is process-wide and may also affect other OpenUSD integrations in the same application.
 
 ## Checks and limits
 

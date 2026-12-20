@@ -27,9 +27,9 @@ set(_RUSD_SKIP_SOURCE_PROVENANCE OFF)
 set(_RUSD_UNVERIFIED_MARKER ".unverified-build")
 set(_RUSD_UNSCANNED_MARKER ".unscanned-build")
 set(_RUSD_SCANNED OFF)
-if(RUSD_ENABLE_DRACO_EXPORT)
-    message(FATAL_ERROR "The pinned Icosa SDK does not include the Toolkit's patched Draco writer.")
-endif()
+# sdk.py has already verified the manifest against the pinned archive.
+file(READ "${RUSD_ICOSA_SDK_ROOT}/sdk-manifest.json" _sdk_manifest)
+string(JSON RUSD_ENABLE_DRACO_EXPORT GET "${_sdk_manifest}" profile draco)
 add_custom_target(UsdToolkitSourceProvenance
     COMMAND ${_RUSD_PROVENANCE_COMMAND}
     COMMENT "Verifying the pinned Icosa SDK before compiling the Toolkit wrapper"

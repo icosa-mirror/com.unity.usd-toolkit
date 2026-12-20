@@ -20,7 +20,7 @@ static void check(int result, RUsdContext* context, const char* operation) {
     std::fprintf(stderr, "[ToolkitNative] %s: %s\n", operation, error);
     throw std::runtime_error(operation);
 }
-static void readStage(const std::string& path) {
+static void readStage(const std::string& path, bool geometryOnly = false) {
     RUsdContext* stage = nullptr;
     check(RUsd_OpenStage(path.c_str(), 1, &stage), stage, "open");
     try {
@@ -28,7 +28,12 @@ static void readStage(const std::string& path) {
         double units = 0;
         int up = 0, meshes = 0, materials = 0;
         check(RUsd_GetImportInfo(stage, root, sizeof(root), &units, &up, &meshes, &materials), stage, "info");
-        require(meshes == 1 && materials == 1, "mesh/material count");
+        require(meshes == 1, "mesh count");
+        if (geometryOnly) {
+            RUsd_Destroy(stage);
+            return;
+        }
+        require(materials == 1, "material count");
         RUsdMaterial material = {};
         check(RUsd_GetImportMaterial(stage, 0, &material, name, sizeof(name)), stage, "material");
         require(material.albedoTexturePath[0] != '\0', "missing albedo asset");
@@ -66,7 +71,13 @@ int main(int argc, char** argv) {
         bool pixelPass=width==8 && height==8 && mode==0 && pixels && pixels[0]==255 && pixels[1]==0 && pixels[2]==0;
         RUsd_ImageRelease(image);
         require(pixelPass, "decoded PNG dimensions/pixel");
-        for (const char* extension : {"usda", "usdc"}) {
+        const char* extensions[] = {"usda", "usdc",
+#if RUSD_FORMAT_PLUGINS
+                                    "abc", "drc",
+#endif
+        };
+        for (const char* extension : extensions) {
+            const bool geometryOnly = !std::strcmp(extension, "abc") || !std::strcmp(extension, "drc");
             std::string path=(output / (std::string("probe.")+extension)).u8string();
             RUsdContext* stage=nullptr;
             check(RUsd_BeginExport(path.c_str(), "World", 1.f, &stage), stage, "begin export");
@@ -83,8 +94,9 @@ int main(int argc, char** argv) {
                   stage,"add mesh");
             check(RUsd_EndExport(stage), stage, "end export");
             RUsd_Destroy(stage);
-            readStage(path);
-            std::printf("[ToolkitNative] %s mesh/material/texture asset round trip passed\n", extension);
+            readStage(path, geometryOnly);
+            std::printf("[ToolkitNative] %s %s round trip passed\n", extension,
+                        geometryOnly ? "mesh" : "mesh/material/texture asset");
         }
         auto source=(output/"probe.usdc").u8string(), usdz=(output/"probe.usdz").u8string();
         check(RUsd_CreateUsdzPackage(nullptr, source.c_str(), usdz.c_str(), "scene.usdc", 0), nullptr, "USDZ package");

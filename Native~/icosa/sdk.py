@@ -54,7 +54,8 @@ def input_data(target, artifact):
     profile = manifest["profile"]
     if (profile.get("usd_linkage") != "static-monolithic" or profile.get("tbb_linkage") != "static" or
             profile.get("usd_internal_namespace") != LOCK["usd_internal_namespace"] or
-            profile.get("plugin_path_variable") != LOCK["plugin_path_variable"] or profile.get("draco") is not False):
+            profile.get("plugin_path_variable") != LOCK["plugin_path_variable"] or
+            any(profile.get(key) is not LOCK["format_plugins"] for key in ("draco", "alembic", "materialx"))):
         raise RuntimeError("Unexpected SDK build profile")
     return manifest_bytes, manifest, archive_name, archive_hash
 

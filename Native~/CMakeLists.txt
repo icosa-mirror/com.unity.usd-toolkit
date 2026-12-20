@@ -112,13 +112,28 @@ list(APPEND CMAKE_PREFIX_PATH
 find_package(pxr CONFIG REQUIRED)
 
 if(RUSD_OPENUSD_PROFILE STREQUAL "icosa")
-    foreach(_sdk_target IN ITEMS usd_m TBB::tbb)
+    set(_sdk_targets usd_m TBB::tbb)
+    if(RUSD_ENABLE_DRACO_EXPORT)
+        list(APPEND _sdk_targets Alembic::Alembic Imath::Imath draco::draco)
+        # MaterialX 1.39 builds a single archive on iOS. Core and Format
+        # are aliases there, so package and force-load that archive once.
+        if(TARGET MaterialX)
+            list(APPEND _sdk_targets MaterialX)
+        else()
+            list(APPEND _sdk_targets MaterialXCore MaterialXFormat)
+        endif()
+    endif()
+    set(_sdk_archives "")
+    foreach(_sdk_target IN LISTS _sdk_targets)
         get_target_property(_sdk_library "${_sdk_target}" IMPORTED_LOCATION_RELEASE)
         cmake_path(IS_PREFIX RUSD_ICOSA_SDK_ROOT "${_sdk_library}" NORMALIZE _inside_sdk)
         if(NOT _inside_sdk)
             message(FATAL_ERROR "Dependency escaped the pinned SDK: ${_sdk_target}")
         endif()
+        string(APPEND _sdk_archives "${_sdk_library}\n")
     endforeach()
+    # The iOS player links the same static archives as the verified CMake consumer.
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/sdk-archives.txt" "${_sdk_archives}")
 endif()
 
 # --- The inflater the image codecs compile in ----------------------------------------------

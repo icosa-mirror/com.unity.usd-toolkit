@@ -117,11 +117,11 @@ def main():
         shutil.copytree(sdk_root/"runtime",artifact/"runtime")
     if cfg["os"] == "ios":
         (artifact/"static-dependencies").mkdir()
-        shutil.copy2(sdk_root/"usd/lib/libusd_m.a",artifact/"static-dependencies/libusd_m.a")
-        candidates=list((sdk_root/"tbb").rglob("libtbb.a"))
-        if len(candidates)!=1:
-            raise RuntimeError("Expected one static TBB archive")
-        shutil.copy2(candidates[0],artifact/"static-dependencies/libtbb.a")
+        for line in (build / "sdk-archives.txt").read_text(encoding="utf-8").splitlines():
+            archive = Path(line).resolve()
+            if archive.suffix != ".a" or not archive.is_relative_to(sdk_root.resolve()):
+                raise RuntimeError(f"Expected a static SDK archive: {archive}")
+            shutil.copy2(archive, artifact / "static-dependencies")
     if cfg["os"] == "windows":
         shutil.copy2(build/"UnityUSDToolkitNative.pdb",artifact/"UnityUSDToolkitNative.pdb")
         report=call(["dumpbin","/DEPENDENTS","/EXPORTS",artifact/name],"binary-inspection")
